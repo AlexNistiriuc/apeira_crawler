@@ -1,0 +1,28 @@
+name: scoperta da CORDIS
+on:
+  workflow_dispatch:
+    inputs:
+      max: { description: 'quanti partecipanti al massimo', default: '250' }
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - id: iuk
+        run: node src/crawlers/registri/cordis.js
+        env:
+          CORDIS_MAX: ${{ inputs.max }}
+          SHEET_API_URL: ${{ secrets.SHEET_API_URL }}
+          SHEET_API_TOKEN: ${{ secrets.SHEET_API_TOKEN }}
+          COMPANIES_HOUSE_KEY: ${{ secrets.COMPANIES_HOUSE_KEY }}
+      - if: ${{ steps.iuk.outputs.nuove != '0' }}
+        run: gh workflow run crawl-startups.yml --ref main || true
+        env:
+          GH_TOKEN: ${{ github.token }}
