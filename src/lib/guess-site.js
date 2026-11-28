@@ -6,9 +6,9 @@ import { normName } from './registry.js';
 import { bad } from './url.js';
 
 const TLD = {
-  UK: ['co.uk', 'com', 'ai', 'io', 'tech', 'uk'],
-  NO: ['no', 'com', 'ai', 'io', 'tech'],
-  FR: ['fr', 'com', 'ai', 'io', 'tech', 'eu'],
+  UK: ['co.uk', 'com', 'ai', 'io', 'tech', 'uk', 'co', 'bio'],
+  NO: ['no', 'com', 'ai', 'io', 'tech', 'co'],
+  FR: ['fr', 'com', 'ai', 'io', 'tech', 'eu', 'co', 'bio'],
   CZ: ['cz', 'com', 'ai', 'io', 'eu'],
   LV: ['lv', 'com', 'ai', 'io', 'eu'],
   FI: ['fi', 'com', 'ai', 'io'],
@@ -18,7 +18,7 @@ const GENERIC = /^(the|and|of|uk|gb|ltd|limited|company|co|services?|holdings?|g
 const PARKED = /domain (is )?for sale|buy this domain|this domain (name )?(may be|is) for sale|parked (free|domain)|sedo|dan\.com|afternic|hugedomains|godaddy\.com\/domainsearch|domain has expired|website coming soon from|future home of|default web site page|apache2 (ubuntu|debian) default|welcome to nginx|index of \//i;
 
 /** Domini candidati dal nome (al massimo `max`), dal più probabile. */
-export function domainCandidates(name, paese = 'UK', max = 16) {
+export function domainCandidates(name, paese = 'UK', max = 22) {
   const words = normName(name).split(' ').filter(w => w && !GENERIC.test(w));
   if (!words.length) return [];
   const stems = [];
@@ -27,6 +27,10 @@ export function domainCandidates(name, paese = 'UK', max = 16) {
   if (words.length > 1) add(words.join('-'));
   if (words.length > 2) add(words.slice(0, 2).join(''));
   if (words.length > 1 && words[0].length >= 5) add(words[0]);
+  // senza la parola di settore in coda ("orbital forge robotics" -> orbitalforge) e con hq ("qubitworkshq")
+  const tail = /^(technolog\w*|tech|robotics?|systems?|labs?|bio|therapeutics|energy|aerospace|space|quantum|ai|industries|innovations?|dynamics|sciences?|materials)$/;
+  if (words.length > 1 && tail.test(words[words.length - 1])) add(words.slice(0, -1).join(''));
+  add(words.join('') + 'hq');
   const tlds = TLD[paese] || ['com', 'eu', 'ai', 'io'];
   // prima i tre domini più probabili per ogni forma del nome, poi il resto
   const out = [];
@@ -48,7 +52,7 @@ export function pageMatches(name, html) {
  * Prova i domini candidati, qualcuno in parallelo, e restituisce il primo che risponde con una home della società.
  * @returns {Promise<string>} dominio o ''
  */
-export async function guessSite(name, paese, { get = getRaw, max = 16, parallel = 4, ms = 7000 } = {}) {
+export async function guessSite(name, paese, { get = getRaw, max = 22, parallel = 6, ms = 7000 } = {}) {
   const cands = domainCandidates(name, paese, max);
   for (let i = 0; i < cands.length; i += parallel) {
     const batch = cands.slice(i, i + parallel);
