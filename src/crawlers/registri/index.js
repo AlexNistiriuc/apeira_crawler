@@ -131,6 +131,25 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
     log(`in coda ${dom}${indovinato ? ' (indovinato)' : ''} (${r.nome}, ${r.paese}, ${r.costituita}, età ${persone.map(p => p.max).join('/')})`);
   }
 
+  // per parola nel nome (28 nov 2026): molte startup deep tech si registrano con codici generici (software, consulenza)
+  // ma hanno la tecnologia nel nome; gli agenti ci hanno trovato diversi Alto. Gratis. Al massimo metà della quota UK,
+  // e ogni giro parte da una parola diversa così in poche ore si passano tutte
+  const parole = CFG.parole_nome || [];
+  const giro = Math.floor(Date.now() / 900000);
+  const ruota = arr => arr.map((_, i) => arr[(i + giro) % arr.length]);
+  const metaUK = Math.floor((quota.UK?.societa ?? 100) / 2);
+  if (process.env.COMPANIES_HOUSE_KEY && parole.length) for (const w of ruota(parole)) for (let p = 0; p < 5 && budget > 0 && !late() && (usate.UK || 0) < metaUK; p++) {
+    const { items, pagine } = await ukSearch('', CFG.costituite_dal, p * 100, 100, '', w);
+    await sleep(120);
+    for (const r of items) { if (budget <= 0 || (usate.UK || 0) >= metaUK) break; if (await consider(r, ukPeople, `nome "${w}"`)) await sleep(300); }
+    if (p + 1 >= pagine) break;
+  }
+  for (const w of ruota(parole)) for (let p = 0; p < 3 && budget > 0 && !late() && (usate.NO || 0) < Math.floor((quota.NO?.societa ?? 60) / 2); p++) {
+    const { items, pagine } = await norwaySearch('', CFG.costituite_dal, p, 100, w);
+    for (const r of items) { if (budget <= 0) break; if (await consider(r, norwayPeople, `nome "${w}"`)) await sleep(150); }
+    if (p + 1 >= pagine) break;
+  }
+
   // Norvegia: API aperta
   for (const nace of CFG.norvegia_nace) for (let p = 0; p < CFG.pagine_per_codice && budget > 0 && !late() && quotaOk('NO'); p++) {
     const { items, pagine } = await norwaySearch(nace, CFG.costituite_dal, p);

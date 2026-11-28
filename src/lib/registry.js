@@ -189,9 +189,9 @@ export async function norwayLookup(name) {
 }
 
 /** Norvegia, per codice di attività (NACE) e data di registrazione: per la scoperta da registro. */
-export async function norwaySearch(nace, from, page = 0, size = 100) {
+export async function norwaySearch(nace, from, page = 0, size = 100, name = '') {
   registryStats.no++;
-  const j = await getJson(`${NO_BASE()}/enheter?naeringskode=${encodeURIComponent(nace)}&fraRegistreringsdatoEnhetsregisteret=${from}&size=${size}&page=${page}`);
+  const j = await getJson(`${NO_BASE()}/enheter?${nace ? `naeringskode=${encodeURIComponent(nace)}&` : ''}${name ? `navn=${encodeURIComponent(name)}&` : ''}fraRegistreringsdatoEnhetsregisteret=${from}&size=${size}&page=${page}`);
   return { items: (j?._embedded?.enheter || []).map(e => noRow(e, null)), pagine: j?.page?.totalPages ?? 0 };
 }
 
@@ -228,13 +228,13 @@ export async function czechLookup(name) {
 }
 
 /** Regno Unito, per codice SIC e data di costituzione (advanced search): per la scoperta da registro. */
-export async function ukSearch(sic, from, start = 0, size = 100, to = '') {
+export async function ukSearch(sic, from, start = 0, size = 100, to = '', name = '') {
   const key = process.env.COMPANIES_HOUSE_KEY;
   if (!key) return { items: [], pagine: 0 };
   registryStats.uk++;
   const auth = { Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') };
   const base = process.env.COMPANIES_HOUSE_BASE || 'https://api.company-information.service.gov.uk';
-  const j = await getJson(`${base}/advanced-search/companies?sic_codes=${sic}&incorporated_from=${from}${to ? `&incorporated_to=${to}` : ''}&company_status=active&size=${size}&start_index=${start}`, auth);
+  const j = await getJson(`${base}/advanced-search/companies?${sic ? `sic_codes=${sic}&` : ''}${name ? `company_name_includes=${encodeURIComponent(name)}&` : ''}incorporated_from=${from}${to ? `&incorporated_to=${to}` : ''}&company_status=active&size=${size}&start_index=${start}`, auth);
   return { items: (j?.items || []).map(x => ({ paese: 'UK', numero: x.company_number, nome: x.company_name, costituita: x.date_of_creation || '', attivita: (x.sic_codes || []).join('/'), sito: '' })), pagine: Math.ceil((j?.hits || 0) / size) };
 }
 

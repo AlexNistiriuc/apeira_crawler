@@ -30,7 +30,7 @@
     "26400"
   ],
   "pagine_per_codice": 10,
-  "max_societa_per_giro": 250,
+  "max_societa_per_giro": 300,
   "ricerche_sito_per_giro": 20,
   "_nota_memoria": "Ogni società letta si segna in db_scoperta (tipo registro): non si rilegge e la ricerca del sito non si ripaga.",
   "_nota_ricerche": "Una ricerca ScrapeGraph per trovare il sito di una società senza sito nel registro, solo se almeno un amministratore ha meno di 35 anni (dal 24 nov 2026). È l'unico costo in crediti.",
@@ -72,7 +72,7 @@
       "ricerche_sito": 4
     },
     "UK": {
-      "societa": 120,
+      "societa": 150,
       "ricerche_sito": 8
     },
     "FR": {
@@ -111,5 +111,49 @@
   "minuti_massimi": 11,
   "_nota_tempo": "24 nov 2026: il passo registri del workflow ha 15 minuti; il crawler si ferma da solo a 11 e scrive quello che ha. Lettonia parte solo se restano 5 minuti, Belgio se ne restano 7.",
   "indovina_sito": true,
-  "_nota_indovina": "28 nov 2026: senza crediti il sito si indovina dal nome (nome attaccato o col trattino, domini del paese), gratis. Si accetta solo una home che nomina la società, non parcheggiata, con dominio non registrato più di 3 anni prima della società. Le società lette prima senza sito si ripassano una volta."
+  "_nota_indovina": "28 nov 2026: senza crediti il sito si indovina dal nome (nome attaccato o col trattino, domini del paese), gratis. Si accetta solo una home che nomina la società, non parcheggiata, con dominio non registrato più di 3 anni prima della società. Le società lette prima senza sito si ripassano una volta.",
+  "parole_nome": [
+    "quantum",
+    "qubit",
+    "robotic",
+    "robotics",
+    "fusion",
+    "photonic",
+    "photonics",
+    "semiconductor",
+    "neuro",
+    "orbital",
+    "space",
+    "aerospace",
+    "satellite",
+    "drone",
+    "lidar",
+    "battery",
+    "hydrogen",
+    "biotech",
+    "genomics",
+    "therapeutics",
+    "bio",
+    "materials",
+    "nano",
+    "chip",
+    "silicon",
+    "defence",
+    "defense",
+    "autonomy",
+    "autonomous",
+    "laser",
+    "plasma",
+    "cryo",
+    "fission",
+    "nuclear",
+    "rocket",
+    "propulsion",
+    "sensor",
+    "sensing",
+    "optics",
+    "microfluidic"
+  ],
+  "mesi_parole_nome": 24,
+  "_nota_parole": "28 nov 2026: ricerca per parola nel nome (UK advanced search company_name_includes, Norvegia navn) in tutti i codici di attività. Gratis."
 }
