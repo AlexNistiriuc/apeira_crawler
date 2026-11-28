@@ -20,5 +20,6 @@ jobs:
           SCRIPT: ${{ inputs.script }}
           ARG: ${{ inputs.arg }}
           SHEET_DRY_RUN: '1'
+          COMPANIES_HOUSE_KEY: ${{ secrets.COMPANIES_HOUSE_KEY }}
           SHEET_API_URL: ${{ secrets.SHEET_API_URL }}
           SHEET_API_TOKEN: ${{ secrets.SHEET_API_TOKEN }}

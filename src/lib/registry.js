@@ -228,13 +228,13 @@ export async function czechLookup(name) {
 }
 
 /** Regno Unito, per codice SIC e data di costituzione (advanced search): per la scoperta da registro. */
-export async function ukSearch(sic, from, start = 0, size = 100) {
+export async function ukSearch(sic, from, start = 0, size = 100, to = '') {
   const key = process.env.COMPANIES_HOUSE_KEY;
   if (!key) return { items: [], pagine: 0 };
   registryStats.uk++;
   const auth = { Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') };
   const base = process.env.COMPANIES_HOUSE_BASE || 'https://api.company-information.service.gov.uk';
-  const j = await getJson(`${base}/advanced-search/companies?sic_codes=${sic}&incorporated_from=${from}&company_status=active&size=${size}&start_index=${start}`, auth);
+  const j = await getJson(`${base}/advanced-search/companies?sic_codes=${sic}&incorporated_from=${from}${to ? `&incorporated_to=${to}` : ''}&company_status=active&size=${size}&start_index=${start}`, auth);
   return { items: (j?.items || []).map(x => ({ paese: 'UK', numero: x.company_number, nome: x.company_name, costituita: x.date_of_creation || '', attivita: (x.sic_codes || []).join('/'), sito: '' })), pagine: Math.ceil((j?.hits || 0) / size) };
 }
 

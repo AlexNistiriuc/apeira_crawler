@@ -15,8 +15,24 @@ import { latviaCompanies } from './lettonia.js';
 import { belgiumCompanies } from './belgio.js';
 import { webSearch, searchEnabled, searchLog } from '../../lib/search.js';
 import { sleep } from '../../lib/http.js';
+import { guessSite } from '../../lib/guess-site.js';
+import { registrationDate } from '../../signals/age.js';
 
 const CFG = JSON.parse(readFileSync(new URL('../../../config/registri.json', import.meta.url), 'utf8'));
+
+/** Finestre mensili [da, a] dalla più recente fino alla data indicata (YYYY-MM-DD). */
+export function monthWindows(from, today = new Date()) {
+  const out = [], start = new Date(from + 'T00:00:00Z');
+  let y = today.getUTCFullYear(), m = today.getUTCMonth();
+  const iso = d => d.toISOString().slice(0, 10);
+  while (true) {
+    const a = new Date(Date.UTC(y, m, 1)), b = new Date(Date.UTC(y, m + 1, 0));
+    if (b < start) break;
+    out.push([iso(a < start ? start : a), iso(b)]);
+    if (--m < 0) { m = 11; y--; }
+  }
+  return out;
+}
 
 /** Dominio del sito dal campo del registro ("www.x.no", "https://x.no/"). */
 export function siteDomain(s) {
@@ -47,7 +63,12 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
   const known = new Set(dry ? [] : (await read(TABS.cand, { columns: ['dominio'] })).map(r => r.dominio));
   // ogni società letta si segna in db_scoperta (tipo registro), giovane o no, con o senza sito: non si rilegge
   // e soprattutto non si ripaga la ricerca del sito al giro dopo
-  const seenReg = new Set(dry ? [] : (await read('db_scoperta', { columns: ['query', 'tipo'] })).filter(r => r.tipo === 'registro').map(r => r.query));
+  // livello 'registro' senza esito = letta prima del 28 nov 2026 (quando senza crediti non si cercava il sito):
+  // quelle si ripassano una volta per provare a indovinare il sito dal nome, gratis
+  const regRows = dry ? [] : (await read('db_scoperta', { columns: ['query', 'tipo', 'livello'] })).filter(r => r.tipo === 'registro');
+  const indovina = CFG.indovina_sito !== false;
+  const seenReg = new Set(regRows.filter(r => !(indovina && r.livello === 'registro' && /^registro (UK|NO|FR) /.test(r.query))).map(r => r.query));
+  st.da_ripassare = regRows.length - seenReg.size;
   const key = r => `registro ${r.paese} ${r.numero}`;
   const out = [], seenRows = [];
   let budget = CFG.max_societa_per_giro;
@@ -59,13 +80,14 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
   const usate = {}, cercate = {};
   const quotaOk = paese => (usate[paese] || 0) < (quota[paese]?.societa ?? Infinity);
 
+  // restituisce true solo se ha chiamato il registro (serve per la pausa tra una chiamata e l'altra)
   async function consider(r, people, codice, { senzaEta = false, ignoraBudget = false } = {}) {
-    if (late()) { st.fermato_per_tempo = true; return; }
-    if (seenReg.has(key(r))) return;
-    if (!ignoraBudget && !quotaOk(r.paese)) return;
+    if (late()) { st.fermato_per_tempo = true; return false; }
+    if (seenReg.has(key(r))) return false;
+    if (!ignoraBudget && !quotaOk(r.paese)) return false;
     st.societa_lette++; if (!ignoraBudget) budget--; usate[r.paese] = (usate[r.paese] || 0) + 1;
     seenReg.add(key(r));
-    const mark = esito => seenRows.push({ query: key(r), tipo: 'registro', settore: codice, luogo: r.paese, livello: 'registro', usata_il: now().slice(0, 10), risultati: 1, hub_nuovi: esito === 'in coda' ? 1 : 0, hub_utili: 0 });
+    const mark = esito => { seenRows.push({ query: key(r), tipo: 'registro', settore: codice, luogo: r.paese, livello: 'registro: ' + esito, usata_il: now().slice(0, 10), risultati: 1, hub_nuovi: esito === 'in coda' ? 1 : 0, hub_utili: 0 }); return true; };
     const persone = senzaEta ? [] : await people(r.numero);
     if (!senzaEta && !anyYoung(persone)) return mark(persone.length ? 'amministratori tutti 35+' : 'senza età');
     if (!senzaEta) st.giovani++;
@@ -77,6 +99,19 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
       dom = siteFromResults(r.nome, await webSearch(`"${r.nome.replace(/\b(ltd|limited|as|sas|sasu|sarl)\b\.?/gi, '').trim()}" ${paese}`, { count: 5 }));
       if (dom) st.siti_da_ricerca++;
     }
+    // senza crediti (o se la ricerca non l'ha trovato): si prova a indovinare il dominio dal nome, gratis
+    let indovinato = false;
+    if (!dom && !senzaEta && indovina && !late(60000)) {
+      st.siti_provati = (st.siti_provati || 0) + 1;
+      const g = await guessSite(r.nome, r.paese);
+      if (g) {
+        // un dominio registrato molto prima della società è di qualcun altro con lo stesso nome
+        const anno = Number(String(r.costituita).slice(0, 4));
+        const rd = await registrationDate(g).catch(() => null);
+        if (rd && rd !== 'n/a' && anno && Number(rd.slice(0, 4)) < anno - 3) st.siti_indovinati_vecchi = (st.siti_indovinati_vecchi || 0) + 1;
+        else { dom = g; indovinato = true; st.siti_indovinati = (st.siti_indovinati || 0) + 1; }
+      }
+    }
     if (!dom) return mark('senza sito');
     st.con_sito++;
     if (known.has(dom)) { st.gia_note++; return mark('già nota'); }
@@ -85,26 +120,29 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
     const registro = { paese: r.paese, numero: r.numero, nome: r.nome, costituita: r.costituita, aumenti_capitale: [], persone: persone.map(p => ({ nome: p.nome, ruolo: p.ruolo, min: p.min, max: p.max })), url: r.url || (r.paese === 'UK' ? `https://find-and-update.company-information.service.gov.uk/company/${r.numero}` : '') };
     out.push({
       dominio: dom, nome: r.nome, sito: `https://${dom}/`, hub_origine: `registro ${r.paese} codice ${codice}`, primo_visto: now(), ultimo_check: now(),
-      stato_crawler: 'da_ricontrollare', motivo: `dal registro ${r.paese}: costituita ${r.costituita}` + (senzaEta ? ', età non nel registro' : `, almeno un amministratore sotto ${C.max_founder_age + 1} anni`),
+      stato_crawler: 'da_ricontrollare', motivo: `dal registro ${r.paese}: costituita ${r.costituita}` + (indovinato ? ', sito indovinato dal nome (controllare che sia la stessa società)' : '') + (senzaEta ? ', età non nel registro' : `, almeno un amministratore sotto ${C.max_founder_age + 1} anni`),
       founder_nomi: persone.map(p => p.nome).join(', '),
       registro: JSON.stringify(registro),
       ...(senzaEta ? {} : { eta_verificate: JSON.stringify(persone.map(p => ({ nome: p.nome, ruolo: p.ruolo, min: p.min, max: p.max, fonte, url: registro.url }))) }),
     });
     st.nuove_in_coda++;
     st.per_codice[codice] = (st.per_codice[codice] || 0) + 1;
-    log(`in coda ${dom} (${r.nome}, ${r.paese}, ${r.costituita}, età ${persone.map(p => p.max).join('/')})`);
+    return true;
+    log(`in coda ${dom}${indovinato ? ' (indovinato)' : ''} (${r.nome}, ${r.paese}, ${r.costituita}, età ${persone.map(p => p.max).join('/')})`);
   }
 
   // Norvegia: API aperta
   for (const nace of CFG.norvegia_nace) for (let p = 0; p < CFG.pagine_per_codice && budget > 0 && !late() && quotaOk('NO'); p++) {
     const { items, pagine } = await norwaySearch(nace, CFG.costituite_dal, p);
-    for (const r of items) { if (budget <= 0) break; await consider(r, norwayPeople, `NACE ${nace}`); await sleep(150); }
+    for (const r of items) { if (budget <= 0) break; if (await consider(r, norwayPeople, `NACE ${nace}`)) await sleep(150); }
     if (p + 1 >= pagine) break;
   }
   // Regno Unito: solo con la chiave di Companies House
-  if (process.env.COMPANIES_HOUSE_KEY) for (const sic of CFG.uk_sic) for (let p = 0; p < CFG.pagine_per_codice && budget > 0 && !late() && quotaOk('UK'); p++) {
-    const { items, pagine } = await ukSearch(sic, CFG.costituite_dal, p * 100);
-    for (const r of items) { if (budget <= 0) break; await consider(r, ukPeople, `SIC ${sic}`); await sleep(300); }
+  // a finestre di un mese, dalla più recente: la ricerca avanzata non va oltre i primi risultati per codice
+  if (process.env.COMPANIES_HOUSE_KEY) for (const [da, a] of monthWindows(CFG.costituite_dal)) for (const sic of CFG.uk_sic) for (let p = 0; p < CFG.pagine_per_codice && budget > 0 && !late() && quotaOk('UK'); p++) {
+    const { items, pagine } = await ukSearch(sic, da, p * 100, 100, a);
+    await sleep(120);
+    for (const r of items) { if (budget <= 0) break; if (await consider(r, ukPeople, `SIC ${sic}`)) await sleep(300); }
     if (p + 1 >= pagine) break;
   } else st.uk = 'saltato: manca COMPANIES_HOUSE_KEY';
   // Francia: creazioni nel BODACC per parola dell'attività, età dei dirigenti dal registro (anno e mese)
@@ -113,7 +151,7 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
     for (const r of items) {
       if (budget <= 0) break;
       if (CFG.francia_escludi && new RegExp(CFG.francia_escludi, 'i').test(`${r.nome} ${r.attivita}`)) continue;
-      await consider(r, francePeople, `FR "${kw}"`); await sleep(250);
+      if (await consider(r, francePeople, `FR "${kw}"`)) await sleep(250);
     }
     if (p + 1 >= pagine) break;
   }
