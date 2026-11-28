@@ -117,7 +117,11 @@ export async function checkCandidate(c) {
   const pages = [], texts = {};
   const home = await getPage(c.sito, { maxJinaBacklog: 12 });
   if (home.busy) return candidateRow(c, null, { stato: STATO.RICONTROLLA, motivo: 'lettura rimandata (coda Jina piena)', registrato, pages: [] });
-  const alive = home.status === 200 && home.text.length >= 400;
+  // da registro o da lista (28 nov 2026): fondazione ed età sono già verificate, quindi non si butta via una
+  // società solo perché il sito è corto (spesso in JavaScript) o dice poco: decide il classificatore
+  const regHub = (c.hubs || []).find(h => /^(registro|lista) /.test(h)) || '';
+  const deepCode = /SIC (30300|26110|26200|26511|26701|26400|27200|21100|21200|72110|72190|28990|32500)\b|NACE (72\.100|26\.\d+|27\.200|21\.200|28\.990)|FR "(quantique|robotique|spatial|semi-conducteurs|photonique|biotechnologie|dispositifs médicaux|batteries|fusion nucléaire|intelligence artificielle embarquée|recherche et développement)"|nome "(quantum|qubit|robotic|robotics|fusion|photonic|photonics|semiconductor|neuro|orbital|aerospace|satellite|lidar|battery|hydrogen|biotech|genomics|therapeutics|nano|silicon|plasma|cryo|fission|nuclear|rocket|propulsion|optics|microfluidic)"|^lista /.test(regHub);
+  const alive = home.status === 200 && home.text.length >= (regHub ? 150 : 400);
   if (alive) {
     pages.push(c.sito); texts.home = home.text;
     scanPage(s, home.text, { home: true });
@@ -141,17 +145,20 @@ export async function checkCandidate(c) {
       if (r.status === 200 && r.text) { pages.push(u); if (!legal && !texts.team) texts.team = r.text; scanPage(s, r.text, { legal }); }
     }
   }
-  let d = decide({ s, alive, trusted: c.trusted, registrato });
+  const rescue = d => (regHub && deepCode && d.stato === STATO.SCARTATA && /^non deep tech/.test(d.motivo) && s.neg <= Math.max(2, s.deep))
+    ? { stato: STATO.DA_VALUTARE, motivo: `deep tech da confermare: ${d.motivo.replace(/^non deep tech /, 'sito con poche prove ')}, ma ${regHub.replace(/^registro \w+ /, '').slice(0, 60)}` }
+    : d;
+  let d = rescue(decide({ s, alive, trusted: c.trusted, registrato }));
   let sito = null;
   if (alive && d.stato === STATO.DA_VALUTARE) {
     const own = links(home.text).filter(([, l]) => isOwn(l));
     sito = await deepRead(c, s, own, pages, texts, isOwn);
-    d = decide({ s, alive, trusted: c.trusted, registrato });
+    d = rescue(decide({ s, alive, trusted: c.trusted, registrato }));
   }
   let archivio = '';
   if (d.stato === STATO.DA_VALUTARE && !c.trusted && needsWayback(s, registrato)) {
     archivio = (await firstArchive(c.dominio)) || '';
-    d = decide({ s, alive, trusted: c.trusted, registrato, archivio });
+    d = rescue(decide({ s, alive, trusted: c.trusted, registrato, archivio }));
   }
   return candidateRow(c, alive ? s : null, { ...d, registrato, archivio, pages, texts, sito });
 }
