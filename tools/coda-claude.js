@@ -2,7 +2,7 @@
 // ARG = "limite[,solo_promettenti]"  es. "120,1" salta le Basso dell'euristico che non vengono da registro o liste.
 import { queue, read, TABS } from '../src/lib/sheet.js';
 const [lim = '120', solo = '1'] = String(process.env.ARG || '').split(',');
-const rows = (await queue('claude', Number(lim) * 4, 'euristico')).rows || [];
+const rows = await queue('claude', Number(lim) * 4, 'euristico');
 const evals = await read(TABS.eval, { columns: ['dominio', 'classificatore', 'fit', 'voto', 'motivo'] });
 const eu = {}; for (const v of evals) if (v.classificatore === 'euristico') eu[v.dominio] = v;
 const cut = (s, n) => String(s || '').replace(/\s+/g, ' ').slice(0, n);
