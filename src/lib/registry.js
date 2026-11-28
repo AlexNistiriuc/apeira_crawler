@@ -238,6 +238,16 @@ export async function ukSearch(sic, from, start = 0, size = 100, to = '', name =
   return { items: (j?.items || []).map(x => ({ paese: 'UK', numero: x.company_number, nome: x.company_name, costituita: x.date_of_creation || '', attivita: (x.sic_codes || []).join('/'), sito: '' })), pagine: Math.ceil((j?.hits || 0) / size) };
 }
 
+/** Profilo Companies House per numero (nome, data di costituzione, stato). */
+export async function ukProfile(n) {
+  const key = process.env.COMPANIES_HOUSE_KEY;
+  if (!key) return null;
+  registryStats.uk++;
+  const auth = { Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') };
+  const base = process.env.COMPANIES_HOUSE_BASE || 'https://api.company-information.service.gov.uk';
+  return getJson(`${base}/company/${n}`, auth);
+}
+
 /** Amministratori UK con età (per la scoperta da registro). */
 export async function ukPeople(n) {
   const key = process.env.COMPANIES_HOUSE_KEY;
