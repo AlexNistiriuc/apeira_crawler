@@ -1,0 +1,25 @@
+name: rimetti da ricontrollare
+on:
+  workflow_dispatch:
+    inputs:
+      domini: { description: 'domini separati da virgola', required: true }
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: node tools/ricontrolla.js
+        env:
+          ARG: ${{ inputs.domini }}
+          SHEET_API_URL: ${{ secrets.SHEET_API_URL }}
+          SHEET_API_TOKEN: ${{ secrets.SHEET_API_TOKEN }}
+      - run: gh workflow run crawl-startups.yml --ref main || true
+        env:
+          GH_TOKEN: ${{ github.token }}
