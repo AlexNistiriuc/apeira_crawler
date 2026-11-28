@@ -66,7 +66,7 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
   // livello 'registro' senza esito = letta prima del 28 nov 2026 (quando senza crediti non si cercava il sito):
   // quelle si ripassano una volta per provare a indovinare il sito dal nome, gratis
   const regRows = dry ? [] : (await read('db_scoperta', { columns: ['query', 'tipo', 'livello'] })).filter(r => r.tipo === 'registro');
-  const indovina = CFG.indovina_sito !== false;
+  const indovina = CFG.indovina_sito !== false && process.env.INDOVINA_SITO !== '0';
   const seenReg = new Set(regRows.filter(r => !(indovina && r.livello === 'registro' && /^registro (UK|NO|FR) /.test(r.query))).map(r => r.query));
   st.da_ripassare = regRows.length - seenReg.size;
   const key = r => `registro ${r.paese} ${r.numero}`;
