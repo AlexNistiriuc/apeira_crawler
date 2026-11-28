@@ -30,7 +30,7 @@
     "26400"
   ],
   "pagine_per_codice": 10,
-  "max_societa_per_giro": 300,
+  "max_societa_per_giro": 320,
   "ricerche_sito_per_giro": 20,
   "_nota_memoria": "Ogni società letta si segna in db_scoperta (tipo registro): non si rilegge e la ricerca del sito non si ripaga.",
   "_nota_ricerche": "Una ricerca ScrapeGraph per trovare il sito di una società senza sito nel registro, solo se almeno un amministratore ha meno di 35 anni (dal 24 nov 2026). È l'unico costo in crediti.",
@@ -72,7 +72,7 @@
       "ricerche_sito": 4
     },
     "UK": {
-      "societa": 150,
+      "societa": 170,
       "ricerche_sito": 8
     },
     "FR": {
