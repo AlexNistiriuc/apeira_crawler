@@ -1,0 +1,29 @@
+name: scoperta da liste di nomi
+on:
+  workflow_dispatch:
+    inputs:
+      lista: { description: 'nomi dei file in config/nomi senza .txt, separati da virgola (vuoto = tutti)', default: '' }
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: { group: da-nomi }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - id: nomi
+        run: node src/crawlers/registri/da-nomi.js
+        env:
+          LISTA: ${{ inputs.lista }}
+          SHEET_API_URL: ${{ secrets.SHEET_API_URL }}
+          SHEET_API_TOKEN: ${{ secrets.SHEET_API_TOKEN }}
+          COMPANIES_HOUSE_KEY: ${{ secrets.COMPANIES_HOUSE_KEY }}
+      - if: ${{ steps.nomi.outputs.nuove != '0' }}
+        run: gh workflow run crawl-startups.yml --ref main || true
+        env:
+          GH_TOKEN: ${{ github.token }}
