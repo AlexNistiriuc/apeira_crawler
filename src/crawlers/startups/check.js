@@ -120,7 +120,7 @@ export async function checkCandidate(c) {
   // da registro o da lista (28 nov 2026): fondazione ed età sono già verificate, quindi non si butta via una
   // società solo perché il sito è corto (spesso in JavaScript) o dice poco: decide il classificatore
   const regHub = (c.hubs || []).find(h => /^(registro|lista) /.test(h)) || '';
-  const deepCode = /SIC (30300|26110|26200|26511|26701|26400|27200|21100|21200|72110|72190|28990|32500)\b|NACE (72\.100|26\.\d+|27\.200|21\.200|28\.990)|FR "(quantique|robotique|spatial|semi-conducteurs|photonique|biotechnologie|dispositifs médicaux|batteries|fusion nucléaire|intelligence artificielle embarquée|recherche et développement)"|nome "(quantum|qubit|robotic|robotics|fusion|photonic|photonics|semiconductor|neuro|orbital|aerospace|satellite|lidar|battery|hydrogen|biotech|genomics|therapeutics|nano|silicon|plasma|cryo|fission|nuclear|rocket|propulsion|optics|microfluidic)"|^lista /.test(regHub);
+  const deepCode = /SIC (30300|26110|26200|26511|26701|26400|27200|21100|21200|72110|72190|28990|32500)\b|NACE (72\.100|26\.\d+|27\.200|21\.200|28\.990)|FR "(quantique|robotique|spatial|semi-conducteurs|photonique|biotechnologie|dispositifs médicaux|batteries|fusion nucléaire|intelligence artificielle embarquée|recherche et développement)"|^lista /.test(regHub);
   const alive = home.status === 200 && home.text.length >= (regHub ? 150 : 400);
   if (alive) {
     pages.push(c.sito); texts.home = home.text;
