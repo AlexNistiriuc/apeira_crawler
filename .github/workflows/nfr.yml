@@ -1,0 +1,27 @@
+name: scoperta da Forskningsrådet
+on:
+  workflow_dispatch:
+    inputs:
+      max: { description: 'quanti partecipanti al massimo', default: '300' }
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - id: iuk
+        run: node src/crawlers/registri/norvegia-nfr.js
+        env:
+          NFR_MAX: ${{ inputs.max }}
+          SHEET_API_URL: ${{ secrets.SHEET_API_URL }}
+          SHEET_API_TOKEN: ${{ secrets.SHEET_API_TOKEN }}
+      - if: ${{ steps.iuk.outputs.nuove != '0' }}
+        run: gh workflow run crawl-startups.yml --ref main || true
+        env:
+          GH_TOKEN: ${{ github.token }}
