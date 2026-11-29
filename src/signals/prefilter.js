@@ -11,8 +11,10 @@ export function preCheck({ dominio, hubs, trusted, anno_dichiarato }) {
   if (!trusted && P.JUNK.test(dominio)) return 'dominio di ente, media, investitore o big tech';
   if (!trusted && P.INVD.test(dominio)) return 'dominio da investitore o acceleratore';
   if (!trusted && P.NOSTART_DOM.test(dominio)) return 'dominio di scuola, progetto o ente di ricerca';
-  if (hubs.length && hubs.every(h => P.VCH.test(h))) return 'trovata solo in portfolio di VC (ha già raccolto)';
-  if (hubs.length && hubs.every(h => P.JUNKHUB.test(h))) return 'trovata solo in directory generiche';
+  // registri e liste di nomi (premi, grant, coorti) non sono portfolio di VC né directory: non contano qui
+  const fromList = hubs.some(h => /^(registro|lista) /.test(h));
+  if (!fromList && hubs.length && hubs.every(h => P.VCH.test(h))) return 'trovata solo in portfolio di VC (ha già raccolto)';
+  if (!fromList && hubs.length && hubs.every(h => P.JUNKHUB.test(h))) return 'trovata solo in directory generiche';
   if (anno_dichiarato && anno_dichiarato < C.min_founded_year) return `fondata nel ${anno_dichiarato} (dichiarato dalla fonte)`;
   return null;
 }
