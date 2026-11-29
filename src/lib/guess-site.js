@@ -13,6 +13,23 @@ const TLD = {
   LV: ['lv', 'com', 'ai', 'io', 'eu'],
   FI: ['fi', 'com', 'ai', 'io'],
   BE: ['be', 'com', 'ai', 'io', 'eu'],
+  PL: ['pl', 'com', 'ai', 'io', 'tech', 'eu'],
+  EE: ['ee', 'com', 'ai', 'io', 'eu'],
+  SK: ['sk', 'com', 'ai', 'io', 'eu'],
+  DK: ['dk', 'com', 'ai', 'io', 'eu'],
+  SE: ['se', 'com', 'ai', 'io', 'eu'],
+  DE: ['de', 'com', 'ai', 'io', 'eu', 'tech'],
+  AT: ['at', 'com', 'ai', 'io', 'eu'],
+  CH: ['ch', 'com', 'ai', 'io', 'swiss'],
+  NL: ['nl', 'com', 'ai', 'io', 'eu', 'tech'],
+  ES: ['es', 'com', 'ai', 'io', 'eu'],
+  PT: ['pt', 'com', 'ai', 'io', 'eu'],
+  IE: ['ie', 'com', 'ai', 'io', 'eu'],
+  HU: ['hu', 'com', 'ai', 'io', 'eu'],
+  RO: ['ro', 'com', 'ai', 'io', 'eu'],
+  LT: ['lt', 'com', 'ai', 'io', 'eu'],
+  SI: ['si', 'com', 'ai', 'io', 'eu'],
+  HR: ['hr', 'com', 'ai', 'io', 'eu'],
 };
 const GENERIC = /^(the|and|of|uk|gb|ltd|limited|company|co|services?|holdings?|group|global|international|enterprises?|ventures?|trading|consult\w*|solutions?)$/;
 const PARKED = /domain (is )?for sale|buy this domain|this domain (name )?(may be|is) for sale|parked (free|domain)|sedo|dan\.com|afternic|hugedomains|godaddy\.com\/domainsearch|domain has expired|website coming soon from|future home of|default web site page|apache2 (ubuntu|debian) default|welcome to nginx|index of \//i;

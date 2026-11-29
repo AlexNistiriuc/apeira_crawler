@@ -13,6 +13,7 @@ import { reg, host, bad } from '../../lib/url.js';
 import { norwaySearch, norwayPeople, ukSearch, ukPeople, franceSearch, francePeople, finlandSearch, normName, registryStats } from '../../lib/registry.js';
 import { latviaCompanies } from './lettonia.js';
 import { belgiumCompanies } from './belgio.js';
+import { polandScan } from './polonia.js';
 import { webSearch, searchEnabled, searchLog } from '../../lib/search.js';
 import { sleep } from '../../lib/http.js';
 import { guessSite } from '../../lib/guess-site.js';
@@ -122,6 +123,7 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
       dominio: dom, nome: r.nome, sito: `https://${dom}/`, hub_origine: `registro ${r.paese} codice ${codice}`, primo_visto: now(), ultimo_check: now(),
       stato_crawler: 'da_ricontrollare', motivo: `dal registro ${r.paese}: costituita ${r.costituita}` + (indovinato ? ', sito indovinato dal nome (controllare che sia la stessa società)' : '') + (senzaEta ? ', età non nel registro' : `, almeno un amministratore sotto ${C.max_founder_age + 1} anni`),
       founder_nomi: persone.map(p => p.nome).join(', '),
+      ...(r.email && !/@(gmail|outlook|hotmail|wp|onet|o2|interia|yahoo)\./.test(r.email) ? { email: r.email } : {}),
       registro: JSON.stringify(registro),
       ...(senzaEta ? {} : { eta_verificate: JSON.stringify(persone.map(p => ({ nome: p.nome, ruolo: p.ruolo, min: p.min, max: p.max, fonte, url: registro.url }))) }),
     });
@@ -136,7 +138,7 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
   // e ogni giro parte da una parola diversa così in poche ore si passano tutte
   // REGISTRI_PARTE=nomi: solo la ricerca per parola nel nome (giro dedicato, quota piena); =codici: tutto tranne quella
   const parte = process.env.REGISTRI_PARTE || '';
-  const parole = parte === 'codici' ? [] : (CFG.parole_nome || []);
+  const parole = (parte === '' || parte === 'nomi') ? (CFG.parole_nome || []) : [];
   const giro = Math.floor(Date.now() / 900000);
   const ruota = arr => arr.map((_, i) => arr[(i + giro) % arr.length]);
   const metaUK = parte === 'nomi' ? (quota.UK?.societa ?? 100) : Math.floor((quota.UK?.societa ?? 100) / 2);
@@ -152,7 +154,20 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
     if (p + 1 >= pagine) break;
   }
 
-  if (parte !== 'nomi') {
+  // Polonia (29 nov 2026): KRS numerato in sequenza, a blocchi di 200 dal più recente; età dalla prima cifra del PESEL
+  if (parte === 'pl' || (parte === '' && CFG.polonia_attiva)) {
+    const done = new Set(regRows.map(r => r.query).filter(q => /^registro PL blocco \d+$/.test(q)).map(q => Number(q.split(' ').pop())));
+    const codici = new Set(CFG.polonia_pkd || ['20', '21', '26', '27', '28', '29', '30', '72']);
+    const nomeRe = new RegExp(`\\b(${(CFG.parole_nome || []).join('|')})`, 'i');
+    const deep = r => codici.has(String(r.pkd).split('.')[0]) || r.pkd.startsWith('32.5') || nomeRe.test(r.nome);
+    st.polonia = await polandScan({
+      from: CFG.costituite_dal, doneBlocks: done, deep, late: () => late(60000),
+      onItem: async r => { await consider(r, async () => r.persone, `PL PKD ${r.pkd}`, { ignoraBudget: true }); },
+      onBlock: async b => { seenRows.push({ query: `registro PL blocco ${b}`, tipo: 'registro', settore: 'PL', luogo: 'PL', livello: 'registro', usata_il: now().slice(0, 10), risultati: 200, hub_nuovi: 0, hub_utili: 0 }); },
+    });
+  }
+
+  if (parte === '' || parte === 'codici') {
   // Norvegia: API aperta
   for (const nace of CFG.norvegia_nace) for (let p = 0; p < CFG.pagine_per_codice && budget > 0 && !late() && quotaOk('NO'); p++) {
     const { items, pagine } = await norwaySearch(nace, CFG.costituite_dal, p);
