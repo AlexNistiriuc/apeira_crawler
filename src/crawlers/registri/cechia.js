@@ -14,10 +14,10 @@ const ageFrom = (y, m) => {
 const title = s => String(s || '').toLowerCase().replace(/(^|[\s'-])\p{L}/gu, x => x.toUpperCase()).trim();
 
 export function parseRow(line) {
-  const m = line.match(/^"(\d*)","((?:[^"]|"")*)","([\s\S]*)","(\d{4}-\d{2}-\d{2})?","(\d{4}-\d{2}-\d{2})"$/);
+  const m = line.replace(/\r$/, '').match(/^"?(\d*)"?,"((?:[^"]|"")*)","([\s\S]*)",(?:"(\d{4}-\d{2}-\d{2})?"|(\d{4}-\d{2}-\d{2})?),"?(\d{4}-\d{2}-\d{2})"?$/);
   if (!m) return null;
-  const [, ico, nome, udaje, vymaz, zapis] = m;
-  if (vymaz) return null;
+  const [, ico, nome, udaje, v1, v2, zapis] = m;
+  if (v1 || v2) return null;
   const persone = [], seen = new Set();
   for (const o of udaje.matchAll(/(?:funkce=([^;{}]*);)?[^{}]*?osoba=\{jmeno=([^;}]*);prijmeni=([^;}]*);narozDatum=(\d{4})-(\d{2})-\d{2}/g)) {
     const nomeP = title(`${o[2]} ${o[3]}`); if (seen.has(nomeP)) continue; seen.add(nomeP);
@@ -33,5 +33,8 @@ export function czechCompanies(court, from, forma = 'sro', anno = new Date().get
   const f = `/tmp/cz-${forma}-${court}-${anno}.csv.gz`;
   if (!existsSync(f) || statSync(f).size < 1000) execSync(`curl -sL --max-time 600 -o ${f} 'https://dataor.justice.cz/api/file/${forma}-actual-${court}-${anno}.csv.gz'`);
   const out = execSync(`zcat ${f} | awk -F'","' '{d=$NF; gsub(/"/,"",d); if (d>="${from}") print}'`, { maxBuffer: 1 << 30 }).toString();
-  return out.split('\n').filter(Boolean).map(parseRow).filter(Boolean);
+  const lines = out.split('\n').filter(Boolean);
+  const items = lines.map(parseRow).filter(Boolean);
+  items.righe = lines.length; if (lines.length && !items.length) items.esempio = lines[0].slice(-120);
+  return items;
 }

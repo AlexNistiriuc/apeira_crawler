@@ -180,7 +180,7 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
       let items = [];
       try { items = czechCompanies(court, CFG.costituite_dal, forma); } catch (e) { st.cechia[`${court} ${forma}`] = 'errore ' + e.message.slice(0, 80); continue; }
       const deep = items.filter(r => nomeRe.test(r.nome) || attRe.test(r.attivita));
-      st.cechia[`${court} ${forma}`] = { iscritte: items.length, deep: deep.length };
+      st.cechia[`${court} ${forma}`] = { righe: items.righe, iscritte: items.length, deep: deep.length, ...(items.esempio ? { esempio: items.esempio } : {}) };
       for (const r of deep) { if (late(60000)) break; await consider(r, async () => r.persone, `CZ ${forma} ${court}`, { ignoraBudget: true }); }
     }
   }
