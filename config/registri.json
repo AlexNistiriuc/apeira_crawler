@@ -30,7 +30,7 @@
     "26400"
   ],
   "pagine_per_codice": 10,
-  "max_societa_per_giro": 320,
+  "max_societa_per_giro": 400,
   "ricerche_sito_per_giro": 20,
   "_nota_memoria": "Ogni società letta si segna in db_scoperta (tipo registro): non si rilegge e la ricerca del sito non si ripaga.",
   "_nota_ricerche": "Una ricerca ScrapeGraph per trovare il sito di una società senza sito nel registro, solo se almeno un amministratore ha meno di 35 anni (dal 24 nov 2026). È l'unico costo in crediti.",
@@ -68,11 +68,11 @@
   "_nota_altri_paesi": "Finlandia (PRH): data e attività ma niente età, entrano solo con il sito nel registro. Lettonia: età dal codice personale, niente attività, filtro sul nome, una volta al giorno. Esclusi per ora perché servono registrazione, pagamento o non c'è un'API aperta: Germania, Austria, Svizzera (Zefix richiede account), Paesi Bassi, Danimarca, Svezia, Irlanda, Spagna, Portogallo, Italia (report startup innovative dietro sessione), Polonia (KRS senza data di nascita e senza ricerca per data), Estonia (open data verificato il 24 nov: codici personali cifrati, data di nascita solo per il 4% delle persone, quindi niente età).",
   "quota_per_paese": {
     "NO": {
-      "societa": 60,
+      "societa": 80,
       "ricerche_sito": 4
     },
     "UK": {
-      "societa": 170,
+      "societa": 230,
       "ricerche_sito": 8
     },
     "FR": {
