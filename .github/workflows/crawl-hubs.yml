@@ -46,6 +46,7 @@ jobs:
           SHEET_API_TOKEN: ${{ secrets.SHEET_API_TOKEN }}
           SCRAPEGRAPH_API_KEY: ${{ secrets.SCRAPEGRAPH_API_KEY }}
           COMPANIES_HOUSE_KEY: ${{ secrets.COMPANIES_HOUSE_KEY }}
+          REGISTRI_PARTE: codici
           KBO_USER: ${{ secrets.KBO_USER }}
           KBO_PASSWORD: ${{ secrets.KBO_PASSWORD }}
       # hub nuovi: il crawler startup parte subito a leggerli (se sta già girando, il giro resta in coda)

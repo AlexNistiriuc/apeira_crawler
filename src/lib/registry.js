@@ -58,11 +58,18 @@ export function registryCountry(c) {
 }
 
 async function getJson(url, headers = {}) {
-  try {
-    const r = await impl(url, { headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(15000) });
-    if (!r.ok) { if (r.status !== 404) registryStats.errori++; return null; }
-    return await r.json();
-  } catch { registryStats.errori++; return null; }
+  // 429 (troppe richieste, Companies House ne accetta 600 ogni 5 minuti): si aspetta e si riprova, altrimenti
+  // una società verrebbe segnata "senza età" per sempre
+  for (let a = 0; a < 4; a++) {
+    try {
+      const r = await impl(url, { headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(15000) });
+      if (r.status === 429) { registryStats.attese_429 = (registryStats.attese_429 || 0) + 1; await sleep(30000 * (a + 1)); continue; }
+      if (!r.ok) { if (r.status !== 404) registryStats.errori++; return null; }
+      return await r.json();
+    } catch { registryStats.errori++; return null; }
+  }
+  registryStats.errori++;
+  return null;
 }
 
 /** Francia. @returns {Promise<null|{paese,numero,nome,costituita,aumenti_capitale,persone,url}>} */
