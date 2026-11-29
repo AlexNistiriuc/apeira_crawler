@@ -28,6 +28,11 @@ jobs:
           SHEET_API_TOKEN: ${{ secrets.SHEET_API_TOKEN }}
           SCRAPEGRAPH_API_KEY: ${{ secrets.SCRAPEGRAPH_API_KEY }}
           COMPANIES_HOUSE_KEY: ${{ secrets.COMPANIES_HOUSE_KEY }}
+      # le società messe in coda le legge il crawler startup: si lancia se ce ne sono di nuove (se gira già, attende in coda)
+      - if: ${{ always() && steps.reg.outputs.nuove > 0 }}
+        run: gh workflow run crawl-startups.yml --ref main || true
+        env:
+          GH_TOKEN: ${{ github.token }}
       - if: ${{ vars.SCOUTING_ATTIVO != 'no' }}
         run: for i in 1 2 3; do gh workflow run registri-paese.yml --ref main -f parte=${{ inputs.parte || 'pl' }} && exit 0; sleep 20; done; exit 1
         env:
