@@ -7,6 +7,7 @@ for (const url of String(process.env.ARG || '').split(/\s+/).filter(Boolean)) {
     execSync(`curl -sL --max-time 300 -A "Mozilla/5.0" -o /tmp/s.dat '${url}'`);
     const size = execSync('wc -c < /tmp/s.dat').toString().trim();
     console.log(`S ===== ${url} (${size} byte)`);
+    if (/git\/trees/.test(url)) { for (const t of JSON.parse(execSync('cat /tmp/s.dat').toString()).tree || []) console.log(`S ${t.path} ${t.size || ''}`); continue; }
     const t = execSync(`head -n ${process.env.HEAD || 60} /tmp/s.dat; echo ...; tail -n ${process.env.TAIL || 20} /tmp/s.dat`, { maxBuffer: 64 << 20 }).toString();
     for (const l of t.split('\n')) console.log('S ' + l.slice(0, 600));
   } catch (e) { console.log('S errore ' + e.message.slice(0, 100)); }
