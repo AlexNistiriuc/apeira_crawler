@@ -69,6 +69,18 @@ Dopo una notte in cui l'87% dei crediti ScrapeGraph era andato alla scoperta di 
   incollati e ridistribuiti.
 - criterio severo per il fit Alto (vedi `contracts/CLASSIFICATORI.md`).
 
+## Fonti senza crediti (28 novembre 2026)
+
+Con ScrapeGraph in pausa la scoperta va avanti gratis.
+
+- **Sito indovinato dal nome** (`src/lib/guess-site.js`). Per una società del registro senza sito si provano pochi domini plausibili (nome attaccato, col trattino, senza la parola di settore, domini del paese). Si accetta solo una home che nomina la società, non parcheggiata, con dominio non registrato più di 3 anni prima della società. Trova il sito di circa un terzo delle società giovani. Le società lette prima senza sito si ripassano una volta.
+- **Registri a finestre mensili** (UK) e **ricerca per parola nel nome** (UK e Norvegia, `parole_nome` in `config/registri.json`) in un giro dedicato, `registri-nomi.yml`, che si fa ripartire da solo. Il giro hub fa solo i codici di attività (`REGISTRI_PARTE=codici`).
+- **Innovate UK funded projects** (`innovate-uk.yml`). Dal file pubblico dei progetti finanziati si prendono le piccole imprese con numero di Companies House recente, poi età degli amministratori e sito. Il grant va nel motivo.
+- **Forskningsrådet** (`nfr.yml`) e **CORDIS** (`cordis.yml`): imprese con progetti dal 2025. Rendono poco, quasi tutte costituite prima.
+- **Liste di nomi** (`config/nomi/*.txt`, `da-nomi.yml`): premi, coorti e spin-off (i-Lab 2026, Falling Walls 2026, Women in Innovation 2025/26, spin-off UK). Ogni nome si cerca nel registro del paese.
+- Il prefiltro e l'euristico non trattano più le liste di grant e premi come portfolio di VC, e le società da registro con codice deep tech non si scartano per un sito corto.
+- Strumenti in sola lettura su GitHub (`strumento.yml`): `stato.js`, `log.js`, `prove.js`, `recenti-reg.js`, `scarica.js`, `pdf-testo.js`. Le valutazioni di claude si scrivono da `config/voti/*.json` con `scrivi-voti.yml`.
+
 ## Struttura
 
 ```
