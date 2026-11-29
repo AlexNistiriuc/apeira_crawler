@@ -18,7 +18,7 @@ async function call(action, payload = {}) {
   }
   for (let a = 0; a < 4; a++) {
     try {
-      const r = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, action, ...payload }) });
+      const r = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, action, ...payload }), signal: AbortSignal.timeout(Number(process.env.SHEET_TIMEOUT_MS || 400000)) });
       const txt = await r.text();
       let j; try { j = JSON.parse(txt); } catch { throw new Error('risposta non JSON: ' + txt.slice(0, 200)); }
       if (!j.ok) throw new Error(j.error || 'errore sconosciuto');

@@ -161,7 +161,8 @@ export async function run({ deadline = deadlineFromNow(), log = console.log } = 
 
   if (extraHub.size) await upsert(TABS.cand, 'dominio', [...extraHub].map(([dominio, s]) => ({ dominio, hub_origine: [...s].join(', ') })));
   await hubOut.flush();
-  await refreshHubStats(log);
+  // le statistiche degli hub leggono tutto il foglio: se il giro è già in ritardo si rimandano al giro dopo
+  if (Date.now() < deadline + 5 * 60000) await refreshHubStats(log); else log('statistiche hub rimandate: giro in ritardo');
 
   // altro lavoro: hub rimasti fuori dal tetto del giro o candidati non controllati. Se no, la catena si ferma
   // e la fa ripartire il crawler hub quando trova hub nuovi (così non gira un'ora per 3 startup).
