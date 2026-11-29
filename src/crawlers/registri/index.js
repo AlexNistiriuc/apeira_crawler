@@ -14,6 +14,7 @@ import { norwaySearch, norwayPeople, ukSearch, ukPeople, franceSearch, francePeo
 import { latviaCompanies } from './lettonia.js';
 import { belgiumCompanies } from './belgio.js';
 import { polandScan } from './polonia.js';
+import { czechCompanies, TRIBUNALI } from './cechia.js';
 import { webSearch, searchEnabled, searchLog } from '../../lib/search.js';
 import { sleep } from '../../lib/http.js';
 import { guessSite } from '../../lib/guess-site.js';
@@ -165,6 +166,23 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
       onItem: async r => { await consider(r, async () => r.persone, `PL PKD ${r.pkd}`, { ignoraBudget: true }); },
       onBlock: async b => { seenRows.push({ query: `registro PL blocco ${b}`, tipo: 'registro', settore: 'PL', luogo: 'PL', livello: 'registro', usata_il: now().slice(0, 10), risultati: 200, hub_nuovi: 0, hub_utili: 0 }); },
     });
+  }
+
+  // Repubblica Ceca (29 nov 2026): open data justice.cz per tribunale, date di nascita complete di soci e organi
+  if (parte === 'cz') {
+    const nomeRe = new RegExp(`\\b(${(CFG.parole_nome || []).join('|')})`, 'i');
+    const attRe = new RegExp(CFG.cechia_attivita || 'výzkum a vývoj v oblasti přírodních|elektronick|optick|biotechnolog|laser|kvantov|robot|kosmick|letadel|léčiv|polovodi|zdravotnick(ých|é) prostředk|chemick', 'i');
+    const giro = Math.floor(Date.now() / 900000);
+    const corti = TRIBUNALI.map((_, i) => TRIBUNALI[(i + giro) % TRIBUNALI.length]);
+    st.cechia = {};
+    for (const court of corti) for (const forma of ['sro', 'as']) {
+      if (late(2 * 60000)) break;
+      let items = [];
+      try { items = czechCompanies(court, CFG.costituite_dal, forma); } catch (e) { st.cechia[`${court} ${forma}`] = 'errore ' + e.message.slice(0, 80); continue; }
+      const deep = items.filter(r => nomeRe.test(r.nome) || attRe.test(r.attivita));
+      st.cechia[`${court} ${forma}`] = { iscritte: items.length, deep: deep.length };
+      for (const r of deep) { if (late(60000)) break; await consider(r, async () => r.persone, `CZ ${forma} ${court}`, { ignoraBudget: true }); }
+    }
   }
 
   if (parte === '' || parte === 'codici') {
