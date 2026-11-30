@@ -141,13 +141,15 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
   // REGISTRI_PARTE=nomi: solo la ricerca per parola nel nome (giro dedicato, quota piena); =codici: tutto tranne quella
   const parte = process.env.REGISTRI_PARTE || '';
   const parole = (parte === '' || parte === 'nomi') ? [...(CFG.parole_nome || []), ...(CFG.parole_nome_2 || []), ...(CFG.parole_nome_3 || []).map(w => `${w}#sic`)] : [];
+  if (parole.length) parole.sort((a, b) => (b.endsWith('#sic') ? 1 : 0) - (a.endsWith('#sic') ? 1 : 0));
   const giro = Math.floor(Date.now() / 900000);
   const ruota = arr => arr.map((_, i) => arr[(i + giro) % arr.length]);
   const metaUK = parte === 'nomi' ? (quota.UK?.societa ?? 100) : Math.floor((quota.UK?.societa ?? 100) / 2);
   // 30 nov 2026: la ricerca per nome UK va mese per mese (prima si fermava a 500 risultati per parola) e ricorda le coppie
   // parola-mese già finite, tranne il mese in corso: così le parole nuove o comuni si passano tutte, una volta sola
   const meseCorrente = new Date().toISOString().slice(0, 7);
-  if (process.env.COMPANIES_HOUSE_KEY && parole.length) for (const w of ruota(parole)) {
+  // niente rotazione: le coppie finite si saltano subito, e le parole con codici tecnici (le più nuove) vanno per prime
+  if (process.env.COMPANIES_HOUSE_KEY && parole.length) for (const w of parole) {
     if (budget <= 0 || late() || (usate.UK || 0) >= metaUK) break;
     for (const [da, a] of monthWindows(CFG.costituite_dal)) {
       if (budget <= 0 || late() || (usate.UK || 0) >= metaUK) break;
@@ -281,5 +283,5 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : parte === 'nomi' ? ((st.societa_lette || 0) > 0 || !!st.fermato_per_tempo) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
+  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : parte === 'nomi' ? ((st.societa_lette || 0) > 0 || !!st.fermato_per_tempo || (st.registri?.uk || 0) > 100) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
 }
