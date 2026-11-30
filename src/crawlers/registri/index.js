@@ -189,6 +189,30 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
   }
 
   // Repubblica Ceca (29 nov 2026): open data justice.cz per tribunale, date di nascita complete di soci e organi
+  // 30 nov 2026: giro dedicato Regno Unito per codice SIC tecnico, mese per mese, ricordando le coppie codice-mese finite
+  // (il giro "codici" ripartiva ogni volta dal mese più recente e si fermava a metà quota). Quota piena del giro al Regno Unito.
+  if (parte === 'uksic' && process.env.COMPANIES_HOUSE_KEY) {
+    quota.UK = { ...(quota.UK || {}), societa: CFG.max_societa_per_giro };
+    const meseOra = new Date().toISOString().slice(0, 7);
+    st.uksic_coppie = 0;
+    for (const [da, a] of monthWindows(CFG.costituite_dal)) {
+      if (budget <= 0 || late() || !quotaOk('UK')) break;
+      for (const sic of CFG.uk_sic) {
+        if (budget <= 0 || late() || !quotaOk('UK')) break;
+        const k = `registro UK sic ${sic} ${da.slice(0, 7)}`;
+        if (seenReg.has(k)) continue;
+        let finito = true;
+        for (let p = 0; p < 50; p++) {
+          if (budget <= 0 || late() || !quotaOk('UK')) { finito = false; break; }
+          const { items, pagine } = await ukSearch(sic, da, p * 100, 100, a);
+          await sleep(120);
+          for (const r of items) { if (budget <= 0 || late() || !quotaOk('UK')) { finito = false; break; } if (await consider(r, ukPeople, `SIC ${sic}`)) await sleep(300); }
+          if (!finito || p + 1 >= pagine) break;
+        }
+        if (finito && da.slice(0, 7) !== meseOra) { st.uksic_coppie++; seenReg.add(k); seenRows.push({ query: k, tipo: 'registro', settore: 'UK', luogo: 'UK', livello: 'registro', usata_il: now().slice(0, 10), risultati: 0, hub_nuovi: 0, hub_utili: 0 }); }
+      }
+    }
+  }
   if (parte === 'cz') {
     const nomeRe = new RegExp(`\\b(${(CFG.parole_nome || []).join('|')})`, 'i');
     const attRe = new RegExp(CFG.cechia_attivita || 'výzkum a vývoj v oblasti přírodních|elektronick|optick|biotechnolog|laser|kvantov|robot|kosmick|letadel|léčiv|polovodi|zdravotnick(ých|é) prostředk|chemick', 'i');
@@ -283,5 +307,5 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : parte === 'nomi' ? ((st.societa_lette || 0) > 0 || !!st.fermato_per_tempo || (st.registri?.uk || 0) > 100) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
+  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : parte === 'uksic' ? ((st.societa_lette || 0) > 0 || (st.uksic_coppie || 0) > 0 || !!st.fermato_per_tempo) : parte === 'nomi' ? ((st.societa_lette || 0) > 0 || !!st.fermato_per_tempo || (st.registri?.uk || 0) > 100) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
 }
