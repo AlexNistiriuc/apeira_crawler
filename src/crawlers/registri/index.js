@@ -140,7 +140,7 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
   // e ogni giro parte da una parola diversa così in poche ore si passano tutte
   // REGISTRI_PARTE=nomi: solo la ricerca per parola nel nome (giro dedicato, quota piena); =codici: tutto tranne quella
   const parte = process.env.REGISTRI_PARTE || '';
-  const parole = (parte === '' || parte === 'nomi') ? [...(CFG.parole_nome || []), ...(CFG.parole_nome_2 || [])] : [];
+  const parole = (parte === '' || parte === 'nomi') ? [...(CFG.parole_nome || []), ...(CFG.parole_nome_2 || []), ...(CFG.parole_nome_3 || []).map(w => `${w}#sic`)] : [];
   const giro = Math.floor(Date.now() / 900000);
   const ruota = arr => arr.map((_, i) => arr[(i + giro) % arr.length]);
   const metaUK = parte === 'nomi' ? (quota.UK?.societa ?? 100) : Math.floor((quota.UK?.societa ?? 100) / 2);
@@ -151,20 +151,21 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
     if (budget <= 0 || late() || (usate.UK || 0) >= metaUK) break;
     for (const [da, a] of monthWindows(CFG.costituite_dal)) {
       if (budget <= 0 || late() || (usate.UK || 0) >= metaUK) break;
-      const k = `registro UK nome ${w} ${da.slice(0, 7)}`;
+      const conSic = w.endsWith('#sic'); const parola = w.replace(/#sic$/, ''); const sicW = conSic ? (CFG.parole_nome_3_sic || '') : '';
+      const k = `registro UK nome ${parola}${conSic ? ' sic' : ''} ${da.slice(0, 7)}`;
       if (seenReg.has(k)) continue;
       let finito = true;
       for (let p = 0; p < 20; p++) {
         if (budget <= 0 || late() || (usate.UK || 0) >= metaUK) { finito = false; break; }
-        const { items, pagine } = await ukSearch('', da, p * 100, 100, a, w);
+        const { items, pagine } = await ukSearch(sicW, da, p * 100, 100, a, parola);
         await sleep(120);
-        for (const r of items) { if (budget <= 0 || (usate.UK || 0) >= metaUK) { finito = false; break; } if (await consider(r, ukPeople, `nome "${w}"`)) await sleep(300); }
+        for (const r of items) { if (budget <= 0 || (usate.UK || 0) >= metaUK) { finito = false; break; } if (await consider(r, ukPeople, `nome "${parola}"${conSic ? ' + SIC tecnici' : ''}`)) await sleep(300); }
         if (p + 1 >= pagine) break;
       }
       if (finito && da.slice(0, 7) !== meseCorrente) { seenReg.add(k); seenRows.push({ query: k, tipo: 'registro', settore: 'UK', luogo: 'UK', livello: 'registro', usata_il: now().slice(0, 10), risultati: 0, hub_nuovi: 0, hub_utili: 0 }); }
     }
   }
-  for (const w of ruota(parole)) for (let p = 0; p < 3 && budget > 0 && !late() && (usate.NO || 0) < (parte === 'nomi' ? (quota.NO?.societa ?? 60) : Math.floor((quota.NO?.societa ?? 60) / 2)); p++) {
+  for (const w of ruota(parole.filter(x => !x.endsWith('#sic')))) for (let p = 0; p < 3 && budget > 0 && !late() && (usate.NO || 0) < (parte === 'nomi' ? (quota.NO?.societa ?? 60) : Math.floor((quota.NO?.societa ?? 60) / 2)); p++) {
     const { items, pagine } = await norwaySearch('', CFG.costituite_dal, p, 100, w);
     for (const r of items) { if (budget <= 0) break; if (await consider(r, norwayPeople, `nome "${w}"`)) await sleep(150); }
     if (p + 1 >= pagine) break;

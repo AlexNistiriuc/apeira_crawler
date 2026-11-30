@@ -309,5 +309,29 @@
     "71.20",
     "32.50"
   ],
-  "_nota_polonia": "30 nov 2026: secondo passaggio (versione 2) con filtro più largo: prove tecniche 71.12 e 71.20, dispositivi medici 32.50 e le parole della seconda serie nel nome. I blocchi della versione 1 non contano."
+  "_nota_polonia": "30 nov 2026: secondo passaggio (versione 2) con filtro più largo: prove tecniche 71.12 e 71.20, dispositivi medici 32.50 e le parole della seconda serie nel nome. I blocchi della versione 1 non contano.",
+  "parole_nome_3": [
+    "labs",
+    "lab ltd",
+    "technologies",
+    "technology",
+    "systems",
+    "dynamics",
+    "innovations",
+    "sciences",
+    "industries",
+    "engineering",
+    "intelligence",
+    "devices",
+    "instruments",
+    "therapeutics",
+    "biotech",
+    "materials",
+    "energy",
+    "space",
+    "robotics ltd",
+    "autonomy"
+  ],
+  "parole_nome_3_sic": "62012,62020,62090,72110,72190,74909,71121,71122,71129,26110,26120,26200,26301,26511,26513,26600,26701,27110,27900,28290,28990,29100,30300,30400,32500,20590,21100,21200,35110",
+  "_nota_parole_3": "30 nov 2026: terza serie, parole generiche da startup tecnica ma solo con i codici di attività di software, ricerca, ingegneria e manifattura tecnica (sic_codes), per non pescare ristoranti e negozi."
 }
