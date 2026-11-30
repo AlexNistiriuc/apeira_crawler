@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       # la catena si ferma da sola quando l'arretrato del paese è finito; la riaccende il cron giornaliero
-      - if: ${{ vars.SCOUTING_ATTIVO != 'no' && steps.reg.outputs.altro != 'false' }}
+      - if: ${{ vars.SCOUTING_ATTIVO != 'no' && steps.reg.outputs.altro != 'false' && inputs.parte != 'nomi' }}
         run: for i in 1 2 3; do gh workflow run registri-paese.yml --ref main -f parte=${{ inputs.parte || 'pl' }} && exit 0; sleep 20; done; exit 1
         env:
           GH_TOKEN: ${{ github.token }}
