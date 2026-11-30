@@ -215,10 +215,12 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
     }
   }
   // 30 nov 2026: Slovacchia, RPO per parola nel nome (società dal 2025) e date di nascita dall'estratto ORSR. Gratis.
-  if (parte === 'sk') {
+  if (parte === 'sk' || parte === 'sk2') {
     quota.SK = { ...(quota.SK || {}), societa: CFG.max_societa_per_giro };
     st.slovacchia_parole = 0;
-    for (const w of [...(CFG.slovacchia_parole || []), ...(CFG.parole_nome || [])]) {
+    const skParole = [...(CFG.slovacchia_parole || []), ...(CFG.parole_nome || [])];
+    // sk2 gira in parallelo a sk partendo dal fondo della lista
+    for (const w of (parte === 'sk2' ? skParole.reverse() : skParole)) {
       if (budget <= 0 || late()) break;
       const k = `registro SK nome ${w}`;
       if (seenReg.has(k)) continue;
@@ -323,5 +325,5 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : parte === 'sk' ? ((st.slovacchia_parole || 0) > 0 || !!st.fermato_per_tempo) : parte === 'uksic' ? ((st.societa_lette || 0) > 0 || (st.uksic_coppie || 0) > 0 || !!st.fermato_per_tempo) : parte === 'nomi' ? ((st.societa_lette || 0) > 0 || !!st.fermato_per_tempo || (st.registri?.uk || 0) > 100) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
+  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : (parte === 'sk' || parte === 'sk2') ? ((st.slovacchia_parole || 0) > 0 || !!st.fermato_per_tempo) : parte === 'uksic' ? ((st.societa_lette || 0) > 0 || (st.uksic_coppie || 0) > 0 || !!st.fermato_per_tempo) : parte === 'nomi' ? ((st.societa_lette || 0) > 0 || !!st.fermato_per_tempo || (st.registri?.uk || 0) > 100) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
 }
