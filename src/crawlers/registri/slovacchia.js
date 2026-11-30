@@ -31,13 +31,17 @@ export async function slovakPeople(ico) {
   const t = txt(h2);
   // sezioni con persone: Spoločníci, Štatutárny orgán (konatelia); ogni persona ha "Dátum narodenia : dd.mm.yyyy"
   const out = [], seen = new Set(), oggi = new Date();
-  const re = /((?:Ing\.|Mgr\.|Bc\.|MUDr\.|RNDr\.|PhDr\.|JUDr\.|doc\.|prof\.|PhD\.|,|\s)*[A-ZÁČĎÉÍĽĹŇÓÔŔŠŤÚÝŽ][\p{L}.\- ]{2,60}?)\s+(?:[^]{0,160}?)Dátum narodenia\s*:\s*(\d{2})\.(\d{2})\.(\d{4})/gu;
-  let x;
-  while ((x = re.exec(t))) {
-    const nome = x[1].replace(/\s+/g, ' ').trim().split(' ').slice(-4).join(' ');
-    const nato = new Date(`${x[4]}-${x[3]}-${x[2]}`);
+  const parti = t.split(/Dátum narodenia\s*:\s*/);
+  for (let i = 1; i < parti.length; i++) {
+    const d = parti[i].match(/^(\d{2})\.(\d{2})\.(\d{4})/); if (!d) continue;
+    const prima = parti[i - 1].split(/\(od:\s*[\d.]+\)|\(do:\s*[\d.]+\)|Štatutárny orgán:|Spoločníci:|konatelia|konateľ|Konanie menom spoločnosti:/).pop().trim();
+    const parole = prima.split(' ').filter(Boolean);
+    const nomeParole = [];
+    for (const w of parole) { if (/^\d/.test(w)) break; nomeParole.push(w); if (nomeParole.length >= 5) break; }
+    const nome = nomeParole.join(' ').replace(/,$/, '') || 'persona a registro';
+    const nato = new Date(`${d[3]}-${d[2]}-${d[1]}`);
     let eta = oggi.getFullYear() - nato.getFullYear(); if (oggi < new Date(oggi.getFullYear(), nato.getMonth(), nato.getDate())) eta--;
-    const k = nome + x[4]; if (seen.has(k)) continue; seen.add(k);
+    const k = nome + d[3]; if (seen.has(k)) continue; seen.add(k);
     out.push({ nome, ruolo: 'konateľ/spoločník', min: eta, max: eta });
   }
   return out;
