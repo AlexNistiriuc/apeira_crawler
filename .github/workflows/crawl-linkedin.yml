@@ -10,6 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       limite: { description: 'quante startup al massimo in questo giro', default: '100' }
+      fit: { description: 'solo questo fit (Alto o Medio), vuoto per entrambi', default: '' }
+      per_giro: { description: 'startup arricchite in questo giro', default: '40' }
+      ignora_pausa: { description: 'si = usa i crediti anche se config/crediti.json è in pausa (solo per questo giro, deciso da Alex)', default: 'no' }
 concurrency: { group: crawler-linkedin, cancel-in-progress: false }
 permissions:
   contents: read
@@ -17,7 +20,7 @@ jobs:
   run:
     if: vars.SCOUTING_ATTIVO != 'no' && vars.SCRAPEGRAPH_ATTIVO != 'no'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +32,8 @@ jobs:
           SHEET_API_TOKEN: ${{ secrets.SHEET_API_TOKEN }}
           SCRAPEGRAPH_API_KEY: ${{ secrets.SCRAPEGRAPH_API_KEY }}
           SCRAPEGRAPH_MAX_FOUNDERS: '3'
-          SCRAPEGRAPH_MAX_STARTUPS: '40'
-          SEARCH_MAX_PER_RUN: '120'
+          SCRAPEGRAPH_MAX_STARTUPS: ${{ inputs.per_giro || '40' }}
+          SEARCH_MAX_PER_RUN: ${{ inputs.ignora_pausa == 'si' && '250' || '120' }}
+          LINKEDIN_FIT: ${{ inputs.fit }}
+          SEARCH_PAUSA: ${{ inputs.ignora_pausa == 'si' && '0' || '' }}
           SCRAPEGRAPH_CACHE_DAYS: '30'

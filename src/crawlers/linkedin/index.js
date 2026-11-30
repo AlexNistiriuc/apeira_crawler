@@ -347,6 +347,9 @@ export async function run(n = 100, log = console.log) {
   const best = pickBest(await read(TABS.eval, { columns: ['dominio', 'classificatore', 'esito', 'fit', 'voto'] }), n)
     .map(v => ({ ...cands.get(v.dominio), _fit: v.fit }))
     .filter(c => c && c.dominio)
+    // 30 nov 2026: LINKEDIN_FIT=Medio limita il giro a un solo fit (arricchimento delle Medio chiesto da Alex)
+    .filter(c => !process.env.LINKEDIN_FIT || c._fit === process.env.LINKEDIN_FIT)
+    .filter(c => !String(c.linkedin_dati || '').startsWith(MARK))
     .slice(0, maxStartups());
   st.candidate = best.length;
   for (const c of best) await ensureLinkedin(c, { fit: c._fit, write: true });
