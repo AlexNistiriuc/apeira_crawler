@@ -1,0 +1,23 @@
+[
+ {
+  "id": "callosum.co.uk|claude",
+  "dominio": "callosum.co.uk",
+  "classificatore": "claude",
+  "versione": "skill-v9.3-28nov",
+  "valutato_il": "2026-11-30 19:35:07",
+  "esito": "Esclusa",
+  "fit": "Basso",
+  "voto": 20,
+  "motivo": "infrastruttura AI per chip eterogenei; seed da 100M USD guidato da Atomico (agosto 2026) dopo 10,25M a febbraio, fuori soglia",
+  "fondazione": "non verificata",
+  "grant": "Not disclosed",
+  "investimenti": "Not disclosed",
+  "accesso_lab": "no evidence",
+  "team": "n.d.",
+  "eta_founder": "non verificata",
+  "under30": "no",
+  "domanda_reale": "",
+  "da_verificare": "prova deep tech, prodotto",
+  "fonti": "https://callosum.co.uk/"
+ }
+]
