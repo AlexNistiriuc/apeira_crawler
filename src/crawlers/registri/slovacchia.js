@@ -6,7 +6,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function slovakSearch(parola, from) {
   const u = `https://api.statistics.sk/rpo/v1/search?fullName=${encodeURIComponent(parola)}&establishmentAfter=${from}`;
   for (let t = 0; t < 3; t++) {
-    const r = await fetch(u, { headers: UA });
+    const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }).catch(() => ({ ok: false, status: 504 }));
     if (r.status === 504 || r.status === 429) { await sleep(3000); continue; }
     if (!r.ok) return [];
     const j = await r.json();
@@ -23,11 +23,14 @@ function decode(buf) { try { return new TextDecoder('windows-1250').decode(buf);
 const txt = h => h.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
 export async function slovakPeople(ico) {
-  const h1 = decode(await (await fetch(`https://www.orsr.sk/hladaj_ico.asp?ICO=${ico}&SID=0`, { headers: { 'user-agent': UA['user-agent'] } })).arrayBuffer());
+  try { return await slovakPeople0(ico); } catch { return []; }
+}
+async function slovakPeople0(ico) {
+  const h1 = decode(await (await fetch(`https://www.orsr.sk/hladaj_ico.asp?ICO=${ico}&SID=0`, { headers: { 'user-agent': UA['user-agent'] }, signal: AbortSignal.timeout(15000) })).arrayBuffer());
   const m = h1.match(/vypis\.asp\?ID=(\d+)&amp;SID=(\d+)&amp;P=0/);
   if (!m) return [];
   await sleep(400);
-  const h2 = decode(await (await fetch(`https://www.orsr.sk/vypis.asp?ID=${m[1]}&SID=${m[2]}&P=0`, { headers: { 'user-agent': UA['user-agent'] } })).arrayBuffer());
+  const h2 = decode(await (await fetch(`https://www.orsr.sk/vypis.asp?ID=${m[1]}&SID=${m[2]}&P=0`, { headers: { 'user-agent': UA['user-agent'] }, signal: AbortSignal.timeout(15000) })).arrayBuffer());
   const t = txt(h2);
   // sezioni con persone: Spoločníci, Štatutárny orgán (konatelia); ogni persona ha "Dátum narodenia : dd.mm.yyyy"
   const out = [], seen = new Set(), oggi = new Date();
