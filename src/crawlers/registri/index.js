@@ -281,5 +281,5 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : parte === 'nomi' ? (st.societa_lette || 0) > 0 : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
+  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : parte === 'nomi' ? ((st.societa_lette || 0) > 0 || !!st.fermato_per_tempo) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
 }
