@@ -15,6 +15,7 @@ import { latviaCompanies } from './lettonia.js';
 import { belgiumCompanies } from './belgio.js';
 import { polandScan } from './polonia.js';
 import { czechCompanies, TRIBUNALI } from './cechia.js';
+import { franceScan } from './francia.js';
 import { webSearch, searchEnabled, searchLog } from '../../lib/search.js';
 import { sleep } from '../../lib/http.js';
 import { guessSite } from '../../lib/guess-site.js';
@@ -185,6 +186,15 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
     }
   }
 
+  // Francia (30 nov 2026): scansione per codice NAF di recherche-entreprises, anno e mese di nascita dei dirigenti
+  if (parte === 'fr') {
+    const { items, st: s2 } = await franceScan({ from: CFG.costituite_dal, late: () => late(4 * 60000), log: () => {} });
+    st.francia = { codici: s2, create: items.length };
+    const giovani = items.filter(r => r.persone.some(p => p.max != null && p.max <= 34));
+    st.francia.con_giovane = giovani.length;
+    for (const r of giovani) { if (late(60000)) { st.francia_interrotta = true; break; } if (await consider(r, async () => r.persone, `FR NAF ${r.attivita.split(' ')[0]}`, { ignoraBudget: true })) st.francia_lette = (st.francia_lette || 0) + 1; }
+  }
+
   if (parte === '' || parte === 'codici') {
   // Norvegia: API aperta
   for (const nace of CFG.norvegia_nace) for (let p = 0; p < CFG.pagine_per_codice && budget > 0 && !late() && quotaOk('NO'); p++) {
@@ -254,5 +264,5 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
+  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
 }

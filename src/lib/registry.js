@@ -83,7 +83,7 @@ export async function franceLookup(name) {
   return { paese: 'FR', numero: hit.siren, nome: hit.nom_complet, costituita: hit.date_creation || '', aumenti_capitale: [], persone, url: `https://annuaire-entreprises.data.gouv.fr/entreprise/${hit.siren}` };
 }
 
-const frPeople = hit => (hit?.dirigeants || []).filter(d => d.type_dirigeant !== 'personne morale' && (d.date_de_naissance || d.annee_de_naissance)).map(d => {
+export const frPeople = hit => (hit?.dirigeants || []).filter(d => d.type_dirigeant !== 'personne morale' && (d.date_de_naissance || d.annee_de_naissance)).map(d => {
   const [y, m] = String(d.date_de_naissance || d.annee_de_naissance).split('-').map(Number);
   return { nome: title(`${d.prenoms || ''} ${d.nom || ''}`), ruolo: d.qualite || 'dirigente', ...ageFrom(y, m) };
 });
