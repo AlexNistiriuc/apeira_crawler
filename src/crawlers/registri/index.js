@@ -221,12 +221,12 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
     const skParole = [...(CFG.slovacchia_parole || []), ...(CFG.parole_nome || [])];
     // sk2 gira in parallelo a sk partendo dal fondo della lista
     for (const w of (parte === 'sk2' ? skParole.reverse() : skParole)) {
-      if (budget <= 0 || late()) break;
+      if (budget <= 0 || late()) { st.fermato_per_tempo = true; break; }
       const k = `registro SK nome ${w}`;
       if (seenReg.has(k)) continue;
       const items = await slovakSearch(w, CFG.costituite_dal);
       let finito = true;
-      for (const r of items) { if (budget <= 0 || late()) { finito = false; break; } if (await consider(r, slovakPeople, `SK nome "${w}"`)) await new Promise(z => setTimeout(z, 600)); }
+      for (const r of items) { if (budget <= 0 || late()) { finito = false; st.fermato_per_tempo = true; break; } if (await consider(r, slovakPeople, `SK nome "${w}"`)) await new Promise(z => setTimeout(z, 600)); }
       if (finito) { st.slovacchia_parole++; seenReg.add(k); seenRows.push({ query: k, tipo: 'registro', settore: 'SK', luogo: 'SK', livello: 'registro', usata_il: now().slice(0, 10), risultati: items.length, hub_nuovi: 0, hub_utili: 0 }); }
       await new Promise(z => setTimeout(z, 800));
     }
