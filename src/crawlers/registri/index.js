@@ -15,6 +15,7 @@ import { latviaCompanies } from './lettonia.js';
 import { belgiumCompanies } from './belgio.js';
 import { polandScan } from './polonia.js';
 import { czechCompanies, TRIBUNALI } from './cechia.js';
+import { slovakSearch, slovakPeople } from './slovacchia.js';
 import { franceScan } from './francia.js';
 import { webSearch, searchEnabled, searchLog } from '../../lib/search.js';
 import { sleep } from '../../lib/http.js';
@@ -213,6 +214,21 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
       }
     }
   }
+  // 30 nov 2026: Slovacchia, RPO per parola nel nome (società dal 2025) e date di nascita dall'estratto ORSR. Gratis.
+  if (parte === 'sk') {
+    quota.SK = { ...(quota.SK || {}), societa: CFG.max_societa_per_giro };
+    st.slovacchia_parole = 0;
+    for (const w of [...(CFG.slovacchia_parole || []), ...(CFG.parole_nome || [])]) {
+      if (budget <= 0 || late()) break;
+      const k = `registro SK nome ${w}`;
+      if (seenReg.has(k)) continue;
+      const items = await slovakSearch(w, CFG.costituite_dal);
+      let finito = true;
+      for (const r of items) { if (budget <= 0 || late()) { finito = false; break; } if (await consider(r, slovakPeople, `SK nome "${w}"`)) await new Promise(z => setTimeout(z, 600)); }
+      if (finito) { st.slovacchia_parole++; seenReg.add(k); seenRows.push({ query: k, tipo: 'registro', settore: 'SK', luogo: 'SK', livello: 'registro', usata_il: now().slice(0, 10), risultati: items.length, hub_nuovi: 0, hub_utili: 0 }); }
+      await new Promise(z => setTimeout(z, 800));
+    }
+  }
   if (parte === 'cz') {
     const nomeRe = new RegExp(`\\b(${(CFG.parole_nome || []).join('|')})`, 'i');
     const attRe = new RegExp(CFG.cechia_attivita || 'výzkum a vývoj v oblasti přírodních|elektronick|optick|biotechnolog|laser|kvantov|robot|kosmick|letadel|léčiv|polovodi|zdravotnick(ých|é) prostředk|chemick', 'i');
@@ -307,5 +323,5 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : parte === 'uksic' ? ((st.societa_lette || 0) > 0 || (st.uksic_coppie || 0) > 0 || !!st.fermato_per_tempo) : parte === 'nomi' ? ((st.societa_lette || 0) > 0 || !!st.fermato_per_tempo || (st.registri?.uk || 0) > 100) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
+  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'fr' ? !!(st.francia_lette || st.francia_interrotta) : parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : parte === 'sk' ? ((st.slovacchia_parole || 0) > 0 || !!st.fermato_per_tempo) : parte === 'uksic' ? ((st.societa_lette || 0) > 0 || (st.uksic_coppie || 0) > 0 || !!st.fermato_per_tempo) : parte === 'nomi' ? ((st.societa_lette || 0) > 0 || !!st.fermato_per_tempo || (st.registri?.uk || 0) > 100) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
 }
