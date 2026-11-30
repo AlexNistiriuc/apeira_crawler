@@ -8,7 +8,7 @@ const modo = arg.split(':')[0];
 const want = /^(reg|alto)$/.test(modo) ? null : new Set(arg.split(',').map(s => s.trim()));
 const dal = want ? '' : arg.slice(modo.length + 1);
 for (const c of await read(TABS.cand)) {
-  if (want ? !want.has(c.dominio) : !(c.stato_crawler === 'da_valutare' && String(c.primo_visto) >= dal && (modo === 'alto' ? (ev[c.dominio] || []).some(x => x.startsWith('euristico:Alto')) : /^(registro|lista)/.test(String(c.hub_origine))))) continue;
+  if (want ? !want.has(c.dominio) : !(c.stato_crawler === 'da_valutare' && String(c.primo_visto) >= dal && (modo === 'tutti' ? true : modo === 'alto' ? (ev[c.dominio] || []).some(x => x.startsWith('euristico:Alto')) : /^(registro|lista)/.test(String(c.hub_origine))))) continue;
   if (!want && (ev[c.dominio] || []).some(x => x.startsWith('claude:'))) continue;
   let e = {}; try { e = JSON.parse(c.evidenze || '{}'); } catch {}
   console.log('P ' + JSON.stringify({ d: c.dominio, n: cut(c.nome, 60), st: c.stato_crawler, hub: cut(c.hub_origine, 60), mot: cut(c.motivo, 220), v: ev[c.dominio] || [],
