@@ -181,7 +181,7 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
       try { items = czechCompanies(court, CFG.costituite_dal, forma); } catch (e) { st.cechia[`${court} ${forma}`] = 'errore ' + e.message.slice(0, 80); continue; }
       const deep = items.filter(r => nomeRe.test(r.nome) || attRe.test(r.attivita));
       st.cechia[`${court} ${forma}`] = { righe: items.righe, iscritte: items.length, deep: deep.length, ...(items.esempio ? { esempio: items.esempio } : {}) };
-      for (const r of deep) { if (late(60000)) break; await consider(r, async () => r.persone, `CZ ${forma} ${court}`, { ignoraBudget: true }); }
+      for (const r of deep) { if (late(60000)) { st.cechia_interrotta = true; break; } if (await consider(r, async () => r.persone, `CZ ${forma} ${court}`, { ignoraBudget: true })) st.cechia_lette = (st.cechia_lette || 0) + 1; }
     }
   }
 
@@ -254,5 +254,5 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  run().then(st => { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\n`); process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
+  run().then(st => { if (process.env.GITHUB_OUTPUT) { const parte = process.env.REGISTRI_PARTE || ''; const altro = parte === 'pl' ? (st.polonia?.restanti ?? 1) > 0 : parte === 'cz' ? !!(st.cechia_lette || st.cechia_interrotta) : true; appendFileSync(process.env.GITHUB_OUTPUT, `nuove=${st.nuove_in_coda}\naltro=${altro}\n`); } process.exit(0); }).catch(e => { console.error(e); process.exit(1); });
 }

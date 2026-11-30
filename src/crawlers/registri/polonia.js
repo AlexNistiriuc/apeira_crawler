@@ -96,5 +96,7 @@ export async function polandScan({ from, doneBlocks, deep, late, onItem, onBlock
     if (stopped) break;
     st.blocchi++; await onBlock(b);
   }
+  const tot = Math.floor(hi / BLOCCO) - Math.floor(lo / BLOCCO) + 1;
+  st.restanti = Math.max(0, tot - doneBlocks.size - st.blocchi);
   return st;
 }
