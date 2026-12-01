@@ -8,7 +8,7 @@ export async function slovakSearch(parola, from) {
   for (let t = 0; t < 3; t++) {
     const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }).catch(() => ({ ok: false, status: 504 }));
     if (r.status === 504 || r.status === 429) { await sleep(3000); continue; }
-    if (!r.ok) return [];
+    if (!r.ok) return null;
     const j = await r.json();
     return (j.results || []).filter(x => (x.establishment || '') >= from && !(x.terminatedOn)).map(x => ({
       paese: 'SK', numero: x.identifiers?.[x.identifiers.length - 1]?.value,
@@ -16,7 +16,7 @@ export async function slovakSearch(parola, from) {
       registro_ok: (x.sourceRegister?.value?.code === '1'),
     })).filter(x => x.numero && x.registro_ok);
   }
-  return [];
+  return null;
 }
 
 function decode(buf) { try { return new TextDecoder('windows-1250').decode(buf); } catch { return Buffer.from(buf).toString('latin1'); } }

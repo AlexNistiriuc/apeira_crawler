@@ -222,9 +222,10 @@ export async function run({ log = console.log, dry = process.env.DRY === '1' } =
     // sk2 gira in parallelo a sk partendo dal fondo della lista
     for (const w of (parte === 'sk2' ? skParole.reverse() : skParole)) {
       if (budget <= 0 || late()) { st.fermato_per_tempo = true; break; }
-      const k = `registro SK nome ${w}`;
+      const k = `registro SK v2 nome ${w}`;
       if (seenReg.has(k)) continue;
       const items = await slovakSearch(w, CFG.costituite_dal);
+      if (items === null) { st.slovacchia_errori = (st.slovacchia_errori || 0) + 1; st.fermato_per_tempo = true; await new Promise(z => setTimeout(z, 5000)); continue; }
       let finito = true;
       for (const r of items) { if (budget <= 0 || late()) { finito = false; st.fermato_per_tempo = true; break; } if (await consider(r, slovakPeople, `SK nome "${w}"`)) await new Promise(z => setTimeout(z, 600)); }
       if (finito) { st.slovacchia_parole++; seenReg.add(k); seenRows.push({ query: k, tipo: 'registro', settore: 'SK', luogo: 'SK', livello: 'registro', usata_il: now().slice(0, 10), risultati: items.length, hub_nuovi: 0, hub_utili: 0 }); }
