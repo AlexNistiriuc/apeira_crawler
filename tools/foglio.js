@@ -1,13 +1,13 @@
-// Sola lettura: legge un Google Sheet condiviso con link (ARG = id del foglio) via gviz e stampa una riga JSON per riga del foglio ("S ").
-const id = String(process.env.ARG || '').trim();
+// Sola lettura: legge un Google Sheet condiviso con link (ARG = id del foglio, opzionale "#gid") via gviz e stampa intestazioni e una riga JSON per riga ("S ").
+const [id, gid] = String(process.env.ARG || '').trim().split('#');
 if (!/^[\w-]{20,}$/.test(id)) { console.log('S id non valido'); process.exit(0); }
-const q = encodeURIComponent('select A,B,D,F,J,N,V,X,Z,Q,T');
-const r = await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&tq=${q}`, { headers: { 'user-agent': 'Mozilla/5.0' } });
+const r = await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&headers=1${gid ? '&gid=' + gid : ''}`, { headers: { 'user-agent': 'Mozilla/5.0' } });
 const t = await r.text();
 const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
-console.log(`S righe ${j.table.rows.length}`);
-const cut = (v, n) => String(v ?? '').replace(/\s+/g, ' ').slice(0, n);
+const h = j.table.cols.map((c, i) => c.label || String.fromCharCode(65 + (i % 26)));
+console.log('S ' + JSON.stringify({ righe: j.table.rows.length, colonne: h }));
+const cut = v => String(v ?? '').replace(/\s+/g, ' ').slice(0, 220);
 for (const row of j.table.rows) {
-  const v = row.c.map(c => (c ? c.v : ''));
-  console.log('S ' + JSON.stringify({ n: cut(v[0], 40), s: cut(v[1], 80), f: v[2], set: cut(v[3], 60), em: cut(v[4], 60), eta: cut(v[5], 70), fond: cut(v[6], 45), inv: cut(v[7], 30), team: cut(v[8], 25), desc: cut(v[9], 220) }));
+  const o = {}; row.c.forEach((c, i) => { const v = c ? c.v : ''; if (v !== '' && v != null) o[h[i]] = cut(v); });
+  console.log('S ' + JSON.stringify(o));
 }
