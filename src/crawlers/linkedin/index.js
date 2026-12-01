@@ -349,6 +349,8 @@ export async function run(n = 100, log = console.log) {
     .filter(c => c && c.dominio)
     // 30 nov 2026: LINKEDIN_FIT=Medio limita il giro a un solo fit (arricchimento delle Medio chiesto da Alex)
     .filter(c => !process.env.LINKEDIN_FIT || c._fit === process.env.LINKEDIN_FIT)
+    // 1 dic 2026: LINKEDIN_DOMINI limita il giro a una lista di domini (deep dive chiesto da Alex)
+    .filter(c => !process.env.LINKEDIN_DOMINI || process.env.LINKEDIN_DOMINI.split(',').map(x => x.trim()).includes(c.dominio))
     .filter(c => !String(c.linkedin_dati || '').startsWith(MARK))
     .slice(0, maxStartups());
   st.candidate = best.length;

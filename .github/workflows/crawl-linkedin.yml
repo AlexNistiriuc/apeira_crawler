@@ -12,6 +12,7 @@ on:
       limite: { description: 'quante startup al massimo in questo giro', default: '100' }
       fit: { description: 'solo questo fit (Alto o Medio), vuoto per entrambi', default: '' }
       per_giro: { description: 'startup arricchite in questo giro', default: '40' }
+      domini: { description: 'solo questi domini, separati da virgola', default: '' }
       ignora_pausa: { description: 'si = usa i crediti anche se config/crediti.json è in pausa (solo per questo giro, deciso da Alex)', default: 'no' }
 concurrency: { group: crawler-linkedin, cancel-in-progress: false }
 permissions:
@@ -35,5 +36,6 @@ jobs:
           SCRAPEGRAPH_MAX_STARTUPS: ${{ inputs.per_giro || '40' }}
           SEARCH_MAX_PER_RUN: ${{ inputs.ignora_pausa == 'si' && '250' || '120' }}
           LINKEDIN_FIT: ${{ inputs.fit }}
+          LINKEDIN_DOMINI: ${{ inputs.domini }}
           SEARCH_PAUSA: ${{ inputs.ignora_pausa == 'si' && '0' || '' }}
           SCRAPEGRAPH_CACHE_DAYS: '30'
