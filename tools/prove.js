@@ -14,5 +14,5 @@ for (const c of await read(TABS.cand)) {
   console.log('P ' + JSON.stringify({ d: c.dominio, n: cut(c.nome, 60), st: c.stato_crawler, hub: cut(c.hub_origine, 60), mot: cut(c.motivo, 220), v: ev[c.dominio] || [],
     deep: c.punteggio_deep, set: cut(c.settori, 70), eur: c.europa, dom: c.dominio_registrato, fund: cut(c.segnali_funding, 200), team: c.team_stima, em: cut(c.email, 100), fn: cut(c.founder_nomi, 150), dem: cut(c.domanda_reale, 200),
     reg: cut(c.registro, 500), eta: cut(c.eta_verificate, 400), round: cut(c.round_notizie, 200), notizie: cut(c.notizie_funding, 200), pag: e.sito?.pagine, mz: e.sito?.motivo_zero || '',
-    home: cut(e.estratto_home, 1500), about: cut(e.estratto_about, 600), team_txt: cut(e.estratto_team, 600), tech: cut(e.estratto_tech, 500), inv: cut(e.estratto_investors, 300), careers: cut(e.estratto_careers, 200) }));
+    home: cut(e.estratto_home, 1500), about: cut(e.estratto_about, 600), team_txt: cut(e.estratto_team, 600), tech: cut(e.estratto_tech, 500), inv: cut(e.estratto_investors, 300), careers: cut(e.estratto_careers, 200), li: cut(c.linkedin_dati, 500) }));
 }
