@@ -6,7 +6,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function slovakSearch(parola, from) {
   const u = `https://api.statistics.sk/rpo/v1/search?fullName=${encodeURIComponent(parola)}&establishmentAfter=${from}`;
   for (let t = 0; t < 3; t++) {
-    const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }).catch(() => ({ ok: false, status: 504 }));
+    const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(90000) }).catch(() => ({ ok: false, status: 504 }));
     if (r.status === 504 || r.status === 429) { await sleep(3000); continue; }
     if (!r.ok) return null;
     const j = await r.json();
