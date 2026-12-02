@@ -6,7 +6,6 @@ Neurovia Bioelectronics | CH |
 Tessaia | CH |
 Helyx Energy | NL |
 Baseline Robotics | CH |
-Talos Robotics | IT |
 QubiTale | IT |
 IONION | IT |
 Sensia | IT |
