@@ -24,7 +24,7 @@ Mastitia |  | https://mastitia.com/
 Nucleus |  | https://nucleuslab.ai/
 Aleph Neuro |  | https://alephneuro.com/
 Occam Industries |  | https://occamindustries.ltd/
-Quantum Network Design |  | https://Quantum Network Design/
+Quantum Network Design |  | https://qnetworkdesign.com/
 Aerostrad |  | https://aerostrad.com/
 Causal Chamber |  | https://causalchamber.ai
 Lightlink Instruments |  | https://lightlinkinstruments.swiss/
@@ -32,5 +32,5 @@ Physera |  | https://physera.ai/
 DiabSense |  | https://diabsense.com/
 MycoTech |  | https://mycotech.online/
 innovosat |  | https://innovosat.com/
-DORUS Space Lab (georb) |  | https://DORUS Space Lab (georb).gr
+DORUS Space Lab (georb) |  | https://georb.gr
 
